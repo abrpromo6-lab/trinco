@@ -1,3 +1,4 @@
+import { splitWords } from "@/lib/splitWords";
 import { Reveal } from "./Reveal";
 
 export function Story() {
@@ -12,10 +13,12 @@ export function Story() {
       </p>
 
       <div className="relative mx-auto grid max-w-7xl gap-10 px-5 sm:px-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end lg:gap-20">
-        <Reveal>
-          <h2 id="historia-titulo" className="font-display text-[clamp(3rem,6.6vw,6rem)] font-black uppercase leading-[1.12]">
-            Um projeto acadêmico que virou marca.
-          </h2>
+        <Reveal variant="title">
+          {splitWords(
+            <h2 id="historia-titulo" className="font-display text-[clamp(3rem,6.6vw,6rem)] font-black uppercase leading-[1.12]">
+              Um projeto acadêmico que virou marca.
+            </h2>
+          )}
         </Reveal>
         <Reveal delay={120}>
           <p className="max-w-md text-lg leading-relaxed text-maroon-800/80">

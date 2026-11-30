@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { markIntroDone } from "@/lib/introGate";
 import { Logo } from "./Logo";
 
 type Phase = "intro" | "broken" | "reveal" | "done";
@@ -20,9 +21,17 @@ export function IntroChip() {
   useEffect(() => {
     const root = document.documentElement;
     // Com "reduzir movimento", o CSS já esconde a abertura; não carregamos a cena 3D.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      markIntroDone();
+      return;
+    }
     let cancelled = false;
     root.style.overflow = "hidden";
+    // segurança: se a cena 3D demorar demais, libera o site
+    const failsafe = window.setTimeout(() => {
+      markIntroDone();
+      setPhase((p) => (p === "intro" || p === "broken" ? "done" : p));
+    }, 6000);
 
     (async () => {
       try {
@@ -32,17 +41,20 @@ export function IntroChip() {
           onBreak: () => setPhase("broken"),
           onReveal: () => {
             root.style.overflow = "";
+            markIntroDone();
             setPhase("reveal");
           },
           onEnd: () => setPhase("done"),
         });
       } catch {
+        markIntroDone();
         setPhase("done");
       }
     })();
 
     return () => {
       cancelled = true;
+      window.clearTimeout(failsafe);
       sceneRef.current?.dispose();
       sceneRef.current = null;
       root.style.overflow = "";
@@ -51,6 +63,7 @@ export function IntroChip() {
 
   useEffect(() => {
     if (phase !== "done") return;
+    markIntroDone();
     sceneRef.current?.dispose();
     sceneRef.current = null;
     document.documentElement.style.overflow = "";
@@ -67,7 +80,7 @@ export function IntroChip() {
       <div
         className={`absolute inset-0 bg-maroon-900 transition-opacity duration-700 ease-out ${revealing ? "opacity-0" : "opacity-100"}`}
       >
-        <div className="absolute left-1/2 top-[45%] size-[70vmin] -translate-x-1/2 -translate-y-1/2 rounded-full bg-carrot-600/35 blur-[90px]" />
+        <div className="absolute left-1/2 top-[45%] size-[70vmin] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(closest-side,rgba(217,83,15,0.35),rgba(217,83,15,0.21)_45%,transparent)]" />
         <div className="speckle absolute left-1/2 top-[45%] size-[90vmin] -translate-x-1/2 -translate-y-1/2 opacity-50" />
       </div>
 

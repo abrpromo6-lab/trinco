@@ -26,7 +26,7 @@ Embalagem (claro) → Nossa história (bege) → Comercial (escuro) → Rodapé 
 
 ## Adicionar o comercial
 
-- **Arquivo de vídeo:** salve como `public/video/comercial-trinco.mp4`. Nada mais precisa mudar.
+- **Arquivo de vídeo:** salve em `public/video/` e ajuste `COMMERCIAL.src` em `src/lib/site.ts`.
 - **YouTube:** em `src/lib/site.ts`, preencha `COMMERCIAL.youtubeId` com o ID do vídeo.
 
 Sem vídeo, o player mostra “Comercial em breve” ao clicar.
@@ -56,7 +56,7 @@ As imagens em `public/images/real/` são geradas por `python scripts/cutouts.py`
 - `cenoura-pixabay-3179988.jpg`: cenoura com rama, do Pixabay (Licença Pixabay, uso livre, sem crédito obrigatório). Não vai para o repositório: baixe em https://pixabay.com/photos/carrot-leaf-flora-nature-vegetable-3179988/ (versão 1280 px) e salve em `assets-src/` para regerar o recorte.
 - A fatia de cenoura sai da arte oficial do rótulo (`public/images/rotulo-frontal.webp`).
 
-O comercial fica em `public/video/comercial-trinco.mp4` (versão comprimida do vídeo original).
+O comercial fica em `public/video/comercial-trinco-v2.mp4` (versão "Boom Apocalipse", comprimida para a web; o original fica em `assets-src/`).
 
 ## Pote 3D
 

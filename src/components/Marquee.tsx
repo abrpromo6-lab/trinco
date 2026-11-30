@@ -1,4 +1,4 @@
-const WORDS = ["Crocante", "Assado na air fryer", "Fonte de fibras", "Sem conservantes", "Ingredientes naturais"];
+const WORDS = ["Crocante", "Assado na air fryer", "Zero açúcar adicionado", "Sem conservantes", "Feito com azeite"];
 
 export function Marquee() {
   const row = (hidden: boolean) => (

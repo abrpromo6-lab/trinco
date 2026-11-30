@@ -89,11 +89,177 @@ body {
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
 }
 
+/* No celular, a textura de grão (com mistura de cores) é desligada: custa caro durante a rolagem */
+@media (max-width: 768px), (pointer: coarse) {
+  .grain::after {
+    display: none;
+  }
+}
+
 /* Pontilhado laranja, como nas laterais do rótulo */
 .speckle {
   background-image: radial-gradient(circle, rgb(242 105 27 / 0.55) 1px, transparent 1.6px);
   background-size: 9px 9px;
   mask-image: radial-gradient(ellipse at center, black 0%, transparent 70%);
+}
+
+/* ───────────── Entrada do topo (depois da abertura) ─────────────
+   `motion-ok` é aplicado antes da hidratação (script no layout) quando o movimento é permitido;
+   `intro-done` quando a abertura termina. Se algo falhar, o failsafe mostra tudo em 6,5 s. */
+.motion-ok [data-hero-in] {
+  opacity: 0;
+  transform: translateY(0.5em);
+  animation: hero-failsafe 10ms linear 6.5s forwards;
+}
+.motion-ok [data-hero-line] {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.motion-ok [data-hero-line] > span {
+  display: block;
+  transform: translateY(108%) rotate(2deg);
+  transform-origin: 0 100%;
+  animation: hero-failsafe 10ms linear 6.5s forwards;
+}
+.motion-ok.intro-done [data-hero-in],
+.motion-ok.intro-done [data-hero-line] > span {
+  animation: hero-in 1.05s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--d, 0s);
+}
+@keyframes scroll-cue {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(200%);
+  }
+}
+@keyframes hero-in {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hero-failsafe {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.motion-ok [data-hero-underline] path {
+  stroke-dasharray: 320;
+  stroke-dashoffset: 320px;
+}
+.motion-ok.intro-done [data-hero-underline] path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.75s;
+}
+
+/* Botões: brilho que atravessa no hover */
+.btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+    background-color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.35s;
+}
+.btn-shine::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.38) 48%, transparent 66%);
+  transform: translateX(-120%);
+  transition: transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.btn-shine:hover::before {
+  transform: translateX(120%);
+}
+.btn-shine:active {
+  transform: scale(0.97) !important;
+}
+
+/* Botão de play do comercial: anel de texto girando */
+.play-ring {
+  animation: play-spin 18s linear infinite;
+}
+.group\/play:hover .play-ring {
+  animation-duration: 7s;
+}
+@keyframes play-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes play-pulse {
+  0% {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+/* Títulos: cada palavra sobe de dentro de uma máscara, uma depois da outra.
+   O respiro em cima e embaixo da máscara mantém acentos (Ã, Ô) e cedilha visíveis. */
+.reveal-title .rw {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding: 0.22em 0.04em 0.14em;
+  margin: -0.22em -0.04em -0.14em;
+}
+.reveal-title .rw > span {
+  display: inline-block;
+  transform: translateY(125%) rotate(3deg);
+  transform-origin: 0 100%;
+  transition: transform 1s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: calc(var(--delay, 0ms) + var(--i, 0) * 55ms);
+}
+.reveal-title.is-visible .rw > span {
+  transform: none;
+}
+/* Trecho laranja do título: um brilho quente atravessa as palavras logo depois que elas entram */
+.title-hl .rw > span {
+  background: linear-gradient(100deg, var(--color-carrot-500) 42%, #ffd9a0 50%, var(--color-carrot-500) 58%) 100% 0 / 300% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.reveal-title.is-visible .title-hl .rw > span {
+  background-position: 0 0;
+  transition:
+    transform 1s cubic-bezier(0.16, 1, 0.3, 1),
+    background-position 1.3s cubic-bezier(0.65, 0, 0.35, 1);
+  transition-delay:
+    calc(var(--delay, 0ms) + var(--i, 0) * 55ms),
+    calc(var(--delay, 0ms) + var(--i, 0) * 55ms + 600ms);
+}
+
+/* Fotos: entram como uma cortina (de baixo para cima) com um leve zoom de aproximação */
+.reveal-image {
+  clip-path: inset(100% 0 0 0 round 2rem);
+  transition: clip-path 1.25s cubic-bezier(0.77, 0, 0.18, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal-image img {
+  transform: scale(1.18);
+  transition: transform 1.9s cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.reveal-image.is-visible {
+  clip-path: inset(0 0 0 0 round 2rem);
+}
+.reveal-image.is-visible img {
+  transform: none;
 }
 
 /* Revelação ao rolar */
@@ -114,8 +280,12 @@ body {
   html {
     scroll-behavior: auto;
   }
-  .reveal {
+  .reveal,
+  .reveal-image,
+  .reveal-image img,
+  .reveal-title .rw > span {
     opacity: 1;
+    clip-path: none;
     transform: none;
     transition: none;
   }
@@ -187,4 +357,12 @@ body {
 /* Big Shoulders no corte "Display" (o mais condensado), também em tamanhos menores */
 .font-display {
   font-variation-settings: "opsz" 72;
+}
+
+/* Luz que passa pela tampa quando o disco gira (aba Embalagem) */
+.lid-light {
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 38%, rgb(255 255 255 / calc(var(--lo, 0) * 1.2)) 50%, transparent 62%) var(--lx, 50%) 0 / 260% 100% no-repeat,
+    rgb(35 7 2 / var(--ls, 0));
 }

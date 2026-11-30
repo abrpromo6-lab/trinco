@@ -57,7 +57,8 @@ export function Header() {
 
         <a
           href="#comercial"
-          className="hidden rounded-full border border-cream-50/25 px-5 py-2.5 text-sm font-semibold text-cream-50 transition-colors hover:border-carrot-500 hover:bg-carrot-500 xl:inline-flex"
+          data-magnetic
+            className="btn-shine hidden rounded-full border border-cream-50/25 px-5 py-2.5 text-sm font-semibold text-cream-50 hover:border-carrot-500 hover:bg-carrot-500 xl:inline-flex"
         >
           Assista ao comercial
         </a>

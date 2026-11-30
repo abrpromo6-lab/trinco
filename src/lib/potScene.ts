@@ -13,6 +13,7 @@
  */
 import type * as THREE_NS from "three";
 import { chipOutline } from "./chipScene";
+import { isLiteDevice } from "./device";
 
 type Three = typeof THREE_NS;
 
@@ -41,67 +42,72 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
 /* ───────────── medidas do pote (unidades da cena) ───────────── */
-const TOP_R = 1.25; // raio da boca
-const FOOT_R = 0.64;
-const RIM_Y = 1.0;
 const LID_Y = 1.03; // onde a tampa encaixa
-const LID_TOP_Y = 0.4; // altura do topo da tampa (local)
-const LABEL_R = 0.8;
+const LID_TOP_Y = 0.606; // altura do topo da tampa (local)
+const LABEL_R = 0.67;
 
 /** Raio interno da tigela numa altura y (sem os gomos). */
 function bowlRadius(y: number) {
-  if (y <= 0.1) return FOOT_R;
-  const t = clamp01((y - 0.1) / (RIM_Y - 0.1));
-  return 0.67 + (TOP_R - 0.67) * Math.pow(Math.sin((t * Math.PI) / 2), 0.85);
+  if (y <= 0.13) return 0.66;
+  return 0.68 + (1.18 - 0.68) * Math.pow(Math.sin((clamp01((y - 0.13) / 0.77) * Math.PI) / 2), 0.75);
 }
+
+/** Intensidade dos gomos da tigela (somem perto do pé e da boca). */
+const bowlFlutes = (y: number) => 0.13 * Math.pow(clamp01((y - 0.12) / 0.14), 0.8) * clamp01((0.9 - y) / 0.16);
+/** Gomos discretos na parede da tampa. */
+const lidFlutes = (y: number) => 0.075 * clamp01((y - 0.17) / 0.08) * clamp01((0.54 - y) / 0.1);
 
 /* ───────────── perfis (raio, altura) para tornear ───────────── */
 function bowlProfile(): [number, number][] {
   const p: [number, number][] = [
     [0.0, 0.004],
-    [0.58, 0.004],
-    [0.63, 0.018],
-    [FOOT_R, 0.07],
-    [0.67, 0.1],
+    [0.56, 0.004],
+    [0.6, 0.012],
+    [0.62, 0.03],
+    [0.625, 0.085],
+    [0.645, 0.1],
+    [0.67, 0.115],
+    [0.68, 0.13],
   ];
-  for (let i = 1; i <= 26; i++) {
-    const y = 0.1 + (i / 26) * (RIM_Y - 0.1);
+  for (let i = 1; i <= 30; i++) {
+    const y = 0.13 + (i / 30) * 0.87;
     p.push([bowlRadius(y), y]);
   }
-  p.push([1.27, RIM_Y + 0.004], [1.275, 1.03], [1.38, 1.036], [1.385, 1.052], [1.28, 1.054]);
+  // boca com a aba plana onde a tampa encaixa
+  p.push([1.2, 1.006], [1.205, 1.032], [1.44, 1.036], [1.45, 1.046], [1.44, 1.054], [1.21, 1.056]);
   return p;
 }
 
 function lidProfile(): [number, number][] {
   const p: [number, number][] = [
-    [1.4, 0.0],
-    [1.4, 0.02],
-    [1.29, 0.026],
-    [1.245, 0.06],
+    [1.45, 0.024],
+    [1.455, 0.034],
+    [1.44, 0.044],
+    [1.235, 0.048],
+    [1.215, 0.07],
+    [1.207, 0.17],
   ];
-  for (let i = 1; i <= 18; i++) {
-    const t = i / 18;
-    const r = mix(1.245, 0.88, Math.pow(t, 1.25));
-    const y = 0.06 + (LID_TOP_Y - 0.075) * Math.sin((t * Math.PI) / 2);
-    p.push([r, y]);
+  for (let i = 1; i <= 22; i++) {
+    const t = i / 22;
+    p.push([mix(1.207, 0.75, Math.pow(t, 1.35)), 0.17 + (0.57 - 0.17) * Math.sin((t * Math.PI) / 2)]);
   }
-  p.push([0.86, LID_TOP_Y], [0.4, LID_TOP_Y + 0.004], [0.0, LID_TOP_Y + 0.005]);
+  // platô do topo, onde fica o rótulo
+  p.push([0.72, 0.588], [0.71, 0.6], [0.67, 0.604], [0, LID_TOP_Y]);
   return p;
 }
 
-/** Torneia um perfil; `flutes` cria os gomos verticais da tigela. */
-function lathe(THREE: Three, profile: [number, number][], segments: number, flutes: boolean) {
+/** Torneia um perfil; `flutes(y)` dá a intensidade dos gomos verticais em cada altura. */
+function lathe(THREE: Three, profile: [number, number][], segments: number, flutes?: (y: number) => number) {
   const pos: number[] = [];
   const idx: number[] = [];
   const cols = segments + 1;
   for (let j = 0; j < profile.length; j++) {
     const [r0, y] = profile[j];
-    const w = flutes ? clamp01((y - 0.14) / 0.12) * clamp01((0.97 - y) / 0.1) : 0;
+    const amp = flutes ? flutes(y) : 0;
     for (let i = 0; i <= segments; i++) {
       const a = (i / segments) * Math.PI * 2;
-      // gomos arredondados com vincos finos entre eles (14 gomos)
-      const lobe = Math.pow(Math.abs(Math.cos(a * 7)), 0.45);
-      const r = r0 * (1 + 0.06 * w * (lobe - 0.75));
+      // gomos arredondados com vincos finos entre eles
+      const r = r0 * (1 + amp * (Math.pow(Math.abs(Math.cos((a * 12) / 2)), 0.6) - 0.78));
       pos.push(Math.cos(a) * r, y, Math.sin(a) * r);
     }
   }
@@ -130,9 +136,11 @@ function plasticMaterial(THREE: Three, uniforms: Record<string, THREE_NS.IUnifor
       varying vec3 vN;
       varying vec3 vV;
       varying float vSx;
+      varying float vFlat;
       void main() {
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vN = normalize(normalMatrix * normal);
+        vFlat = abs(normalize(mat3(modelMatrix) * normal).y);
         vV = normalize(-mv.xyz);
         gl_Position = projectionMatrix * mv;
         vSx = gl_Position.x / gl_Position.w;
@@ -145,6 +153,7 @@ function plasticMaterial(THREE: Three, uniforms: Record<string, THREE_NS.IUnifor
       varying vec3 vN;
       varying vec3 vV;
       varying float vSx;
+      varying float vFlat;
       void main() {
         vec3 n = normalize(vN);
         if (!gl_FrontFacing) n = -n;
@@ -157,9 +166,17 @@ function plasticMaterial(THREE: Three, uniforms: Record<string, THREE_NS.IUnifor
         float side2 = smoothstep(0.7, 0.95, -r.x) * (1.0 - smoothstep(0.1, 0.5, abs(r.y))) * 0.5;
         float spec = clamp(top * 0.85 + side * 0.75 + side2, 0.0, 1.0);
         float sheen = exp(-pow((vSx - uSheen) * 5.0, 2.0)) * 0.55;
-        float hi = clamp(spec + sheen, 0.0, 1.0);
-        vec3 col = mix(uEdge, vec3(1.0), hi);
-        float a = 0.03 + fr * 0.55 + hi * 0.6;
+        // superfícies planas (aba, platô): o plástico fino é quase invisível, só um brilho leve
+        float flatK = mix(1.0, 0.18, smoothstep(0.88, 0.99, vFlat));
+        float hi = clamp(spec + sheen, 0.0, 1.0) * flatK;
+        // luz quente rebatida do ambiente laranja nas bordas (o plástico "pega" a cor do cenário)
+        float bounce = smoothstep(0.1, 0.9, -r.y * 0.6 + 0.4) * fr;
+        vec3 edge = mix(uEdge, vec3(1.0, 0.62, 0.32), bounce * 0.55);
+        vec3 col = mix(edge, vec3(1.0), hi);
+        // filete claro no contorno: espessura do plástico vista de lado
+        float rim = smoothstep(0.82, 0.97, 1.0 - ndv) * flatK;
+        col = mix(col, vec3(1.0, 0.96, 0.9), rim * 0.5);
+        float a = 0.03 + fr * 0.55 * flatK + hi * 0.6 + rim * 0.12;
         gl_FragColor = vec4(col, clamp(a, 0.0, 0.92) * uAlpha);
       }
     `,
@@ -171,10 +188,16 @@ function shadowTexture(THREE: Three) {
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
   const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
-  grad.addColorStop(0, "rgba(30,8,3,0.5)");
-  grad.addColorStop(0.4, "rgba(30,8,3,0.22)");
+  grad.addColorStop(0, "rgba(30,8,3,0.42)");
+  grad.addColorStop(0.4, "rgba(30,8,3,0.2)");
   grad.addColorStop(0.72, "rgba(30,8,3,0)");
   g.fillStyle = grad;
+  g.fillRect(0, 0, 256, 256);
+  const core = g.createRadialGradient(128, 128, 30, 128, 128, 66);
+  core.addColorStop(0, "rgba(25,6,2,0.5)");
+  core.addColorStop(0.7, "rgba(25,6,2,0.28)");
+  core.addColorStop(1, "rgba(25,6,2,0)");
+  g.fillStyle = core;
   g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -216,12 +239,12 @@ function buildPile(THREE: Three): ChipSlot[] {
 
 export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options = {}): PotScene {
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: !isLiteDevice(),
     alpha: true,
     powerPreference: "high-performance",
     preserveDrawingBuffer: !!opts.preserveDrawingBuffer,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isLiteDevice() ? 1 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -249,7 +272,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
 
   /* sombra suave no chão */
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.4, 3.4),
+    new THREE.PlaneGeometry(3.6, 3.6),
     new THREE.MeshBasicMaterial({ map: shadowTexture(THREE), transparent: true, depthWrite: false }),
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -266,7 +289,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
   const backMat = plasticMaterial(THREE, uniforms, THREE.BackSide);
   const frontMat = plasticMaterial(THREE, uniforms, THREE.FrontSide);
 
-  const bowlGeo = lathe(THREE, bowlProfile(), 168, true);
+  const bowlGeo = lathe(THREE, bowlProfile(), 192, bowlFlutes);
   const bowlBack = new THREE.Mesh(bowlGeo, backMat);
   const bowlFront = new THREE.Mesh(bowlGeo, frontMat);
   bowlBack.renderOrder = 1;
@@ -274,12 +297,22 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
   root.add(bowlBack, bowlFront);
 
   const lid = new THREE.Group();
-  const lidGeo = lathe(THREE, lidProfile(), 140, false);
+  const lidGeo = lathe(THREE, lidProfile(), 192, lidFlutes);
   const lidBack = new THREE.Mesh(lidGeo, backMat);
   const lidFront = new THREE.Mesh(lidGeo, frontMat);
   lidBack.renderOrder = 2;
   lidFront.renderOrder = 4;
   lid.add(lidBack, lidFront);
+  // quatro abinhas na borda da tampa (para abrir)
+  const tabGeo = new THREE.BoxGeometry(0.075, 0.014, 0.17);
+  for (let t = 0; t < 4; t++) {
+    const a = Math.PI / 4 + (t * Math.PI) / 2;
+    const tab = new THREE.Mesh(tabGeo, frontMat);
+    tab.position.set(Math.cos(a) * 1.48, 0.034, Math.sin(a) * 1.48);
+    tab.rotation.y = -a;
+    tab.renderOrder = 4;
+    lid.add(tab);
+  }
 
   /* rótulo oficial no topo da tampa */
   const loader = new THREE.TextureLoader();
@@ -293,7 +326,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
   labelTex.colorSpace = THREE.SRGBColorSpace;
   labelTex.anisotropy = 8;
   // círculo útil do rótulo: raio 589 px numa imagem de 1254 px
-  const k = (589 * 2) / 1254;
+  const k = 1178 / 1254;
   labelTex.repeat.set(k, k);
   labelTex.offset.set((1 - k) / 2, (1 - k) / 2);
   const label = new THREE.Mesh(
@@ -301,7 +334,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
     new THREE.MeshBasicMaterial({ map: labelTex, toneMapped: false }),
   );
   label.rotation.x = -Math.PI / 2;
-  label.position.y = LID_TOP_Y + 0.008;
+  label.position.y = LID_TOP_Y + 0.002;
   label.renderOrder = 5;
   lid.add(label);
   root.add(lid);
@@ -337,7 +370,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
 
   /* poses da tampa */
   const lidClosedPos = new THREE.Vector3(0, LID_Y, 0);
-  const lidOpenPos = new THREE.Vector3(1.55, 2.05, -0.8);
+  const lidOpenPos = new THREE.Vector3(1.6, 2.15, -0.8);
   const lidClosedQ = new THREE.Quaternion();
   const lidOpenQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, 0.25, 0.5));
 
@@ -378,9 +411,9 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
     const f = easeInOut(clamp01(state.frame));
     const aspect = camera.aspect || 1;
     const narrow = aspect < 0.9 ? (0.9 / aspect) * 0.92 : 1;
-    const dist = mix(6.3, 10.8, f) * Math.max(1, narrow);
-    const elev = mix(0.5, 0.52, f);
-    lookAt.set(mix(0, 0.35, f), mix(0.62, 1.3, f), 0);
+    const dist = mix(6.9, 11.2, f) * Math.max(1, narrow);
+    const elev = mix(0.4, 0.52, f);
+    lookAt.set(mix(0, 0.35, f), mix(0.76, 1.4, f), 0);
     camera.position.set(lookAt.x, lookAt.y + Math.sin(elev) * dist, Math.cos(elev) * dist);
     camera.lookAt(lookAt);
   }
@@ -410,7 +443,7 @@ export function createPotScene(THREE: Three, mount: HTMLElement, opts: Options =
     resize,
     dispose() {
       renderer.dispose();
-      [bowlGeo, lidGeo, chipGeo, shadow.geometry, label.geometry].forEach((g) => g.dispose());
+      [bowlGeo, lidGeo, tabGeo, chipGeo, shadow.geometry, label.geometry].forEach((g) => g.dispose());
       [backMat, frontMat, chipFace, chipSide, label.material as THREE_NS.Material, shadow.material as THREE_NS.Material].forEach((m) =>
         m.dispose(),
       );

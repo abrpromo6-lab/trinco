@@ -8,6 +8,7 @@
  */
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { PotScene } from "@/lib/potScene";
+import { isLiteDevice } from "@/lib/device";
 import { POT_CLOSED, type PotState } from "@/lib/potState";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 
@@ -28,7 +29,8 @@ export function Pot3D({ mode, className = "", alt = "", eager = false, stateRef,
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (reduced || !mount.current) return;
+    // no celular, o pote parado do topo e da aba "Pote" é a imagem (sem 3D em tempo real)
+    if (reduced || !mount.current || (mode === "idle" && isLiteDevice())) return;
     const el = mount.current;
     let scene: PotScene | undefined;
     let raf = 0;

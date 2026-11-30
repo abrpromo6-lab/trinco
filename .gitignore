@@ -42,3 +42,4 @@ next-env.d.ts
 
 # foto original do Pixabay (a licença não permite redistribuir o arquivo cru; o recorte usado no site fica em public/images/real)
 /assets-src/cenoura-pixabay-*.jpg
+/assets-src/*.mp4

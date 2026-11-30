@@ -3,6 +3,7 @@
  * Carregado sob demanda (import dinâmico de three) para não pesar no restante do site.
  */
 import type * as THREE_NS from "three";
+import { isLiteDevice } from "./device";
 
 type Three = typeof THREE_NS;
 type V2 = [number, number];
@@ -237,8 +238,10 @@ type Shard = {
 export function createChipScene(THREE: Three, mount: HTMLElement, events: ChipSceneEvents = {}) {
   const rand = seeded(2024);
 
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // no celular: sem antialias e resolução 1x (a cena dura 3 s e fica muito mais leve)
+  const lite = isLiteDevice();
+  const renderer = new THREE.WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, lite ? 1 : 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 0.92;

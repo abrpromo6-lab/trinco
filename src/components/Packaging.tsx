@@ -1,10 +1,14 @@
 "use client";
 
 import Image from "next/image";
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { NUTRITION } from "@/lib/site";
 import { Pot3D } from "./Pot3D";
+import { splitWords } from "@/lib/splitWords";
 import { Reveal } from "./Reveal";
+
+/* Camadas da borda da tampa (dão espessura ao disco quando ele gira). */
+const RIM_LAYERS = [-5, -3.5, -2, -0.5, 1, 2.5, 4, 5.5];
 
 const PARTS = [
   {
@@ -15,7 +19,7 @@ const PARTS = [
   {
     id: "fundo",
     title: "Fundo",
-    text: "Tabela nutricional, ingredientes e alérgicos.",
+    text: "Tabela nutricional e ingredientes.",
   },
   {
     id: "pote",
@@ -25,10 +29,106 @@ const PARTS = [
 ] as const;
 
 type PartId = (typeof PARTS)[number]["id"];
+type Gsap = (typeof import("gsap"))["gsap"];
 
 export function Packaging() {
   const [active, setActive] = useState<PartId>("tampa");
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const tiltRef = useRef<HTMLDivElement>(null);
+  const liftRef = useRef<HTMLDivElement>(null);
+  const discRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
+  const gsapRef = useRef<Gsap | null>(null);
+  const firstRun = useRef(true);
+
+  const showJar = active === "pote";
+  const flipped = active === "fundo";
+
+  /* Virada da tampa: ergue, gira com luz passando pela superfície e assenta com um leve quique. */
+  useEffect(() => {
+    const disc = discRef.current;
+    if (!disc) return;
+    if (firstRun.current) {
+      firstRun.current = false;
+      return;
+    }
+    const target = flipped ? 180 : 0;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      disc.style.transform = `rotateY(${target}deg)`;
+      return;
+    }
+    let cancelled = false;
+    let tl: { kill: () => void } | undefined;
+    const light = (deg: number) => {
+      const a = (deg * Math.PI) / 180;
+      disc.style.setProperty("--lx", `${(50 - 70 * Math.sin(a)).toFixed(1)}%`);
+      disc.style.setProperty("--lo", (0.55 * Math.abs(Math.sin(a))).toFixed(3));
+      disc.style.setProperty("--ls", ((1 - Math.abs(Math.cos(a))) * 0.4).toFixed(3));
+    };
+    (async () => {
+      const gsap = gsapRef.current ?? (await import("gsap")).gsap;
+      gsapRef.current = gsap;
+      if (cancelled) return;
+      tl = gsap
+        .timeline()
+        .to(liftRef.current, { y: -22, scale: 1.07, rotationX: -14, duration: 0.38, ease: "power2.out" }, 0)
+        .to(shadowRef.current, { scale: 0.78, opacity: 0.45, duration: 0.38, ease: "power2.out" }, 0)
+        .to(
+          disc,
+          {
+            rotationY: target,
+            duration: 1.05,
+            ease: "power3.inOut",
+            onUpdate: () => light(Number(gsap.getProperty(disc, "rotationY"))),
+          },
+          0.08,
+        )
+        .to(liftRef.current, { y: 0, scale: 1, rotationX: 0, duration: 0.6, ease: "back.out(1.7)" }, 0.78)
+        .to(shadowRef.current, { scale: 1, opacity: 1, duration: 0.6, ease: "power2.out" }, 0.78);
+    })();
+    return () => {
+      cancelled = true;
+      tl?.kill();
+    };
+  }, [flipped]);
+
+  /* Inclinação suave do disco seguindo o mouse. */
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const tilt = tiltRef.current;
+    if (!scene || !tilt || !window.matchMedia("(pointer: fine)").matches || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0;
+    const cur = { x: 0, y: 0 };
+    const goal = { x: 0, y: 0 };
+    const step = () => {
+      cur.x += (goal.x - cur.x) * 0.1;
+      cur.y += (goal.y - cur.y) * 0.1;
+      tilt.style.transform = `rotateX(${cur.y.toFixed(2)}deg) rotateY(${cur.x.toFixed(2)}deg)`;
+      raf = Math.abs(goal.x - cur.x) + Math.abs(goal.y - cur.y) > 0.02 ? requestAnimationFrame(step) : 0;
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(step);
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = scene.getBoundingClientRect();
+      goal.x = ((e.clientX - r.left) / r.width - 0.5) * 12;
+      goal.y = -((e.clientY - r.top) / r.height - 0.5) * 10;
+      kick();
+    };
+    const onLeave = () => {
+      goal.x = 0;
+      goal.y = 0;
+      kick();
+    };
+    scene.addEventListener("pointermove", onMove);
+    scene.addEventListener("pointerleave", onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      scene.removeEventListener("pointermove", onMove);
+      scene.removeEventListener("pointerleave", onLeave);
+    };
+  }, []);
 
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const delta = e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 0;
@@ -39,17 +139,20 @@ export function Packaging() {
     tabsRef.current[next]?.focus();
   };
 
-  const showJar = active === "pote";
-  const flipped = active === "fundo";
-
   return (
-    <section id="embalagem" aria-labelledby="embalagem-titulo" className="relative overflow-hidden bg-cream-50 py-24 text-maroon-900 sm:py-32">
+    <section
+      id="embalagem"
+      aria-labelledby="embalagem-titulo"
+      className="relative z-[2] -mt-10 overflow-hidden rounded-t-[2.5rem] bg-cream-50 py-24 text-maroon-900 shadow-[0_-30px_60px_-30px_rgba(20,4,0,0.55)] sm:-mt-14 sm:rounded-t-[3.5rem] sm:py-32"
+    >
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-3xl">
-          <Reveal>
-            <h2 id="embalagem-titulo" className="font-display text-[clamp(3rem,6.6vw,6rem)] font-black uppercase leading-[1.12]">
-              Pensada para destacar o produto.
-            </h2>
+          <Reveal variant="title">
+            {splitWords(
+              <h2 id="embalagem-titulo" className="font-display text-[clamp(3rem,6.6vw,6rem)] font-black uppercase leading-[1.12]">
+                Pensada para destacar o produto.
+              </h2>
+            )}
           </Reveal>
         </div>
 
@@ -66,32 +169,43 @@ export function Packaging() {
               <div aria-hidden="true" className="speckle absolute inset-0 opacity-50" />
 
               <div
+                ref={sceneRef}
                 className={`flip-scene absolute inset-[9%] transition-[opacity,transform] duration-700 ${
                   showJar ? "pointer-events-none scale-90 opacity-0" : "scale-100 opacity-100"
                 }`}
               >
-                <div className="flip-card relative size-full" style={{ transform: `rotateY(${flipped ? 180 : 0}deg)` }}>
-                  <div className="flip-face absolute inset-0">
-                    <Image
-                      src="/images/rotulo-frontal-circ.webp"
-                      alt={flipped ? "" : "Rótulo frontal da tampa TRINCÔ: logotipo, “Chips de cenoura” e o slogan “A cenoura nunca foi tão crocante.”"}
-                      fill
-                      sizes="(min-width: 1024px) 500px, 85vw"
-                      className="rounded-full object-cover shadow-[0_40px_70px_-25px_rgba(53,12,5,0.55)]"
-                    />
-                  </div>
-                  <div className="flip-face absolute inset-0 [transform:rotateY(180deg)]">
-                    <Image
-                      src="/images/rotulo-traseiro-circ.webp"
-                      alt={
-                        flipped
-                          ? `Rótulo traseiro TRINCÔ com informação nutricional (porção de ${NUTRITION.portion}), ingredientes, alérgicos, conservação e peso líquido de ${NUTRITION.netWeight}`
-                          : ""
-                      }
-                      fill
-                      sizes="(min-width: 1024px) 500px, 85vw"
-                      className="rounded-full object-cover shadow-[0_40px_70px_-25px_rgba(53,12,5,0.55)]"
-                    />
+                <div ref={shadowRef} aria-hidden="true" className="absolute inset-x-[12%] -bottom-[7%] h-[12%] rounded-[50%] bg-maroon-900/30 blur-[22px]" />
+                <div ref={tiltRef} className="relative size-full" style={{ transformStyle: "preserve-3d" }}>
+                  <div ref={liftRef} className="relative size-full" style={{ transformStyle: "preserve-3d" }}>
+                    <div ref={discRef} className="relative size-full" style={{ transformStyle: "preserve-3d" }}>
+                      {RIM_LAYERS.map((z) => (
+                        <div key={z} aria-hidden="true" className="absolute inset-[3%] rounded-full bg-[#c9ab82]" style={{ transform: `translateZ(${z}px)` }} />
+                      ))}
+                      <div className="flip-face absolute inset-0" style={{ transform: "translateZ(6px)" }}>
+                        <Image
+                          src="/images/rotulo-frontal-circ.webp"
+                          alt={flipped ? "" : "Rótulo frontal da tampa TRINCÔ: logotipo, “Chips de cenoura”, foto dos chips com cenoura, o slogan “A cenoura nunca foi tão crocante.” e peso líquido de 40 g"}
+                          fill
+                          sizes="(min-width: 1024px) 500px, 85vw"
+                          className="rounded-full object-cover shadow-[0_40px_70px_-25px_rgba(53,12,5,0.55)]"
+                        />
+                        <span aria-hidden="true" className="lid-light absolute inset-[3%] rounded-full" />
+                      </div>
+                      <div className="flip-face absolute inset-0" style={{ transform: "rotateY(180deg) translateZ(6px)" }}>
+                        <Image
+                          src="/images/rotulo-traseiro-circ.webp"
+                          alt={
+                            flipped
+                              ? `Rótulo traseiro TRINCÔ com informação nutricional (porção de ${NUTRITION.portion}: ${NUTRITION.energy}, ${NUTRITION.sodium} de sódio) e ingredientes: ${NUTRITION.ingredients.join(", ")}`
+                              : ""
+                          }
+                          fill
+                          sizes="(min-width: 1024px) 500px, 85vw"
+                          className="rounded-full object-cover shadow-[0_40px_70px_-25px_rgba(53,12,5,0.55)]"
+                        />
+                        <span aria-hidden="true" className="lid-light absolute inset-[3%] rounded-full" />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -159,7 +273,6 @@ export function Packaging() {
                 );
               })}
             </div>
-
           </div>
         </div>
       </div>
