@@ -1,0 +1,66 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: BS; font-weight: 100 900; src: url(/site/_next/static/media/b321c3467f72ab6d.p.2mx8o19a7jz1u.woff2); }
+  @font-face { font-family: Mao; src: url(/ed/segoeprb.ttf); }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1080px; height: 1920px; overflow: hidden; background: #230702; }
+  #q, .c { position: absolute; inset: 0; overflow: hidden; }
+  #gl { position: absolute; inset: 0; width: 1080px; height: 1920px; }
+  .some { visibility: hidden !important; }
+  /* folha de caderno */
+  #papel { transform-origin: 50% 45%; }
+  #papel, #folha { overflow: visible; }
+  .folha { position: absolute; inset: -260px; background: linear-gradient(90deg, transparent 370px, #e2574d 370px 375px, transparent 375px), repeating-linear-gradient(transparent 0 85px, #a9c3dd 85px 88px), radial-gradient(120% 90% at 45% 35%, #fffdf4, #efe7d2); }
+  .furo { position: absolute; left: 175px; width: 56px; height: 56px; border-radius: 50%; background: #2b0a04; box-shadow: inset 6px 8px 10px #000a, 0 1px 0 #fff; }
+  .cab { position: absolute; left: 300px; top: 330px; font: 46px Mao; color: #35507d; line-height: 88px; white-space: nowrap; }
+  .pal { position: absolute; left: 205px; right: 45px; text-align: center; font: 104px/1.1 Mao; color: #1d2b4a; white-space: nowrap; }
+  .pal i { font-style: normal; display: inline-block; }
+  /* textos */
+  .tx { position: absolute; left: 0; right: 0; text-align: center; font: 900 150px/0.92 BS; color: #f8eedd; text-transform: uppercase; letter-spacing: -0.01em; }
+  .cx { display: inline-block; padding: 14px 34px 20px; background: #f8eedd; color: #350c05; box-shadow: 0 14px 0 #0004; }
+  .cx.l { background: #f2691b; color: #fff; }
+  .mao { position: absolute; left: 0; right: 0; text-align: center; font: 250px/1 "Segoe UI Emoji"; filter: drop-shadow(0 18px 14px #0007); }
+  /* aparelhos */
+  .p3 { position: absolute; inset: 0; perspective: 2200px; }
+  .fone { position: absolute; left: 50%; top: 50%; width: 1116px; height: 1956px; margin: -978px 0 0 -558px; }
+  .fone canvas { position: absolute; left: 18px; top: 18px; width: 1080px; height: 1920px; border-radius: 92px; }
+  .fone::before { content: ""; position: absolute; inset: -14px; border-radius: 124px; background: linear-gradient(120deg, #6d6a68, #171514 18%, #171514 80%, #7b7673); box-shadow: 0 90px 120px #000b; }
+  .fone::after { content: ""; position: absolute; left: 50%; top: 52px; width: 250px; height: 62px; margin-left: -125px; border-radius: 40px; background: #0b0a0a; }
+  .note { position: absolute; left: 50%; top: 50%; width: 1500px; height: 900px; margin: -470px 0 0 -750px; transform-style: preserve-3d; }
+  .note .t { position: absolute; inset: 0; border-radius: 34px; background: #151312; box-shadow: inset 0 0 0 4px #6e6a67; }
+  .note canvas { position: absolute; left: 30px; top: 30px; width: 1440px; height: 810px; }
+  .note .b { position: absolute; left: -110px; right: -110px; top: 896px; height: 46px; border-radius: 6px 6px 40px 40px; background: linear-gradient(#d2ceca, #8b8681 45%, #4a4643); box-shadow: 0 70px 80px #000c; }
+  .note .b::before { content: ""; position: absolute; left: 50%; top: 0; width: 260px; height: 16px; margin-left: -130px; border-radius: 0 0 16px 16px; background: #76716d; }
+  .fundo { position: absolute; inset: 0; background: radial-gradient(75% 48% at 50% 48%, #d9530f, #7d2611 48%, #350c05 82%, #230702); }
+  .giro { position: absolute; left: 50%; font: 900 620px/0.8 BS; color: transparent; -webkit-text-stroke: 5px #f8eedd30; white-space: nowrap; }
+  #marca { position: absolute; background: #f2691b;  transform-origin: 0 50%; }
+  #cam { mix-blend-mode: multiply; }
+  #fim img { position: absolute; }
+  .url { position: absolute; left: 0; right: 0; text-align: center; }
+  .url span { display: inline-block; padding: 24px 52px 30px; border-radius: 80px; background: #f8eedd; color: #350c05; font: 800 74px/1 BS; letter-spacing: 0.01em; }
+  #branco { position: absolute; inset: 0; background: #fff3df; }
+</style>
+<div id="q">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div class="c" id="cam"><div id="marca"></div></div>
+  <div class="c" id="papel">
+    <canvas id="eu" width="1080" height="1920" class="c some"></canvas>
+    <div id="folha" class="c">
+      <div class="folha"></div>
+      <div class="furo" style="top: 260px"></div><div class="furo" style="top: 960px"></div><div class="furo" style="top: 1660px"></div>
+      <div class="cab">Curso: Nutrição<br />Tema: chips de cenoura</div>
+      <svg style="position: absolute; left: 690px; top: 1330px; rotate: 14deg" width="300" height="420" viewBox="0 0 150 210" fill="none" stroke="#35507d" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M44 72c14-12 44-13 58 0 6 6 3 20-2 34-7 24-16 58-27 88-14-28-24-62-30-88-3-13-5-28 1-34zM50 92l18 3M96 104l-16 2M56 124l14 1M88 138l-12 2M72 64C64 44 50 32 38 28M74 62c-2-22 0-40 8-54M78 64c6-16 18-28 34-32" /></svg>
+    </div>
+    <div class="pal" style="top: 660px"><i>era pra ser só</i></div>
+    <div class="pal" style="top: 835px"><i>um trabalho</i></div>
+    <div class="pal" style="top: 1010px;font-size:140px"><i>de escola…</i></div>
+  </div>
+  <div class="c" id="palco"><div class="fundo"></div><div class="giro" style="top: 250px">TRINCÔ</div><div class="giro" style="top: 1230px">TRINCÔ</div></div>
+  <div class="p3" id="fones"></div>
+  <div class="p3" id="pc"><div class="note"><div class="t"></div><canvas width="1440" height="810"></canvas><div class="b"></div></div></div>
+  <div class="c" id="fim"></div>
+  <div class="c" id="txt"></div>
+  <div id="branco"></div>
+</div>
+<script type="module" src="/ed/ed.js"></script>
